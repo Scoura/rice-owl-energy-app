@@ -1,49 +1,92 @@
-# Rice Owl Energy | Residential Energy Assessment
+##Rice Owl Energy — Residential Energy Advisory Platform
 
-An academic prototype of a residential energy advisory service for Montevideo, Uruguay.
-The application screens uploaded hourly electricity profiles for rooftop solar,
-battery storage, or an energy-use review, and visualizes consumption and technology scenarios.
+##Executive Overview
+Rice Owl Energy is a residential energy advisory platform designed to identify financially promising opportunities for rooftop solar and battery energy storage in Montevideo, Uruguay.
+The application supports an Energy Service Company (ESCO) business model, in which households can potentially reduce their electricity expenses without assuming the initial equipment investment.
+By combining machine learning, historical electricity consumption data, and Monte Carlo financial simulations, the platform translates technical analysis into personalized and actionable energy recommendations.
 
-## Run locally
+##Live Application
+Access the application: https://rice-owl-energy.streamlit.app/
 
-Use a supported Python environment, install dependencies, then launch from the repository root:
+The application is publicly accessible and does not require software installation, authentication, or access to the original datasets.
 
-```bash
-python -m pip install -r requirements.txt
-python -m streamlit run app.py
-```
+##How to Use the Application
 
-## Input and data
+1.	Open the deployed Rice Owl Energy website.
+2.	Navigate to the Free Energy Assessment section.
+3.	Upload a CSV file containing hourly household electricity consumption.
+4.	Review the recommended energy solution, household size category, and financial benchmarks.
+5.	Explore the interactive electricity consumption charts.
+6.	Select a representative day and adjust the proposed technology capacity to visualize its potential operation.
 
-Upload a CSV with `timestamp` (local Uruguay time) and `load_kwh` (energy consumed in each hour).
-The application includes a downloadable example CSV format. A full year is preferred; only
-complete days can be used for the daily technology simulations.
-The historical source is [Energy Consumption Uruguay 2019–2020](https://www.kaggle.com/datasets/brunorenterosparra/energy-consumption-uruguay-2019-2020).
-The small files in `data/` contain historical financial benchmarks, battery preview configuration,
-and the course's hourly PV reference when available. The large customer Parquet datasets and
-DuckDB files are not required to serve this app.
 
-## Deployment
+##Input Data Requirements
+The application requires hourly electricity consumption data in CSV format, using the following structure:
 
-Deploy this repository on Streamlit Community Cloud using `app.py` as the entrypoint.
-No Google Drive mount or Colab kernel is required. Keep the `data/` and `images/` folders
-beside `app.py` and include the validated solar reference for a reproducible solar simulation.
+timestamp	load_kwh
+2019-01-01 00:00:00	0.350
+2019-01-01 01:00:00	0.280
+2019-01-01 02:00:00	0.310
 
-## Interpretation and limitations
+•	timestamp: Date and time of each hourly observation, expressed in local Uruguay time.
+•	load_kwh: Electricity consumption during the corresponding hour, expressed in kWh.
 
-The prediction pipeline loads three editable CSV tables from `data/`:
+A complete year of hourly observations is recommended for reliable customer classification and seasonal analysis (it works without a year of data as well).
+Prediction Methodology
 
-- `clustering_parameters.csv`: feature order, StandardScaler means and scales, and standardized K-means centroids. The centroid column order also defines the segment order for prediction.
-- `hourly_tariffs.csv`: hourly USD/kWh rates and the model feature (cost-share period) assigned to each hour.
-- `household_size_thresholds.csv`: annualized consumption boundaries for each technology segment; boundaries belong to the higher category.
+The application implements a previously trained K-means clustering model to classify residential customers into three segments:
+•	Rooftop Solar Candidates
+•	Prime Battery Candidates
+•	Off-Peak Baseline Users
 
-These are the parameters used in the previous V8 application, exported at the existing precision. They are not newly fitted or updated tariff estimates. The classifier computes cost shares, standardizes them, selects the nearest centroid by Euclidean distance, and assigns the size category. Changes to these tables change model behavior; restart the app after an edit and revalidate against the analytical notebook. Changing tariffs alone without retraining may break consistency with the original model. Keep the published tables unchanged for the official reproduction.
-It reports group-level Monte Carlo NPV benchmarks, not a guaranteed or customer-specific NPV.
-PV and battery capacities are adjustable preliminary scenarios, not individually optimized designs.
-If the historical PV reference is missing, solar generation is explicitly labeled illustrative.
-This is an academic demonstration, not a commercial offer. Corporate references and contact
-information are illustrative unless independently verified. Use anonymized or synthetic test inputs
-and do not commit customer uploads, credentials or private data to GitHub.
+The prediction pipeline calculates electricity expenditure across different tariff periods, standardizes the resulting features, and assigns the customer to the nearest trained cluster centroid.
+Customers are subsequently categorized by annual electricity consumption and matched with financial benchmarks obtained from historical Monte Carlo simulations.
+Model parameters are stored in external CSV files to improve transparency, reproducibility, and maintainability.
 
-For the analytical notebooks, model validation, economic assumptions and reproducibility steps,
-see the separate main project repository (add its GitHub URL here before submission).
+##Application Features
+##Personalized Consumption Analysis
+•	Interactive daily electricity consumption lollipop chart.
+•	Electricity expenditure and consumption visualization.
+•	Weekly electricity consumption heatmap.
+•	Monthly consumption profile comparison.
+•	Weekday and weekend consumption analysis.
+
+##Rooftop Solar Assessment
+•	Interactive PV capacity selection.
+•	Hourly solar generation and household demand comparison.
+•	Direct solar self-consumption.
+•	Potential electricity exports.
+•	Grid electricity imports.
+
+##Battery Energy Storage Assessment
+•	Interactive battery capacity selection.
+•	Overnight charging and evening discharging simulation.
+•	Grid and battery electricity supply visualization.
+•	Daily electricity balance.
+
+##Financial Screening
+Financial benchmarks are retrieved from historical Monte Carlo simulations of households with comparable consumption characteristics.
+
+##Repository Structure
+##File or directory	Description
+app.py	Streamlit interface and prediction pipeline
+requirements.txt	Required Python dependencies
+data/clustering_parameters.csv	Trained centroids and feature standardization parameters
+data/household_size_thresholds.csv	Annual consumption classification thresholds
+data/hourly_tariffs.csv	Hourly electricity tariffs used by the model
+data/city_benchmarks_summary.csv	Historical financial simulation benchmarks
+data/solar_reference_1kwp.csv	Hourly reference solar generation profile
+data/battery_preview_config.json	Battery simulation parameters
+images/	Company branding and team photographs
+
+##Data Source
+The original residential electricity consumption dataset is available through Kaggle:
+Energy Consumption Uruguay 2019–2020
+The deployed application uses exported model parameters, reference generation data, and financial summary tables. Downloading the complete historical dataset is not required to operate the application.
+
+##Project Team
+Team PBR — Rice University
+•	Bruno Renteros
+•	Pooja Somasundaram
+•	Rodrigo Sanchez
+
