@@ -445,7 +445,7 @@ def render_customer_charts(df):
                  alt.Tooltip("readings:Q", title="Valid readings", format="d")]
     )
     observed = base.transform_filter("isValid(datum.avg_kwh)").mark_rect(stroke="white", strokeWidth=0.6).encode(
-        color=alt.Color("avg_kwh:Q", title="Average kWh", scale=alt.Scale(scheme="yelloworangered", zero=True),
+        color=alt.Color("avg_kwh:Q", title="Average kWh", scale=alt.Scale(scheme="yelloworangered", domain=[0, 3], clamp=True),
                         legend=alt.Legend(orient="bottom", direction="horizontal", gradientLength=220)),
         tooltip=[alt.Tooltip("day:N", title="Day"), alt.Tooltip("time:N", title="Hour"),
                  alt.Tooltip("avg_kwh:Q", title="Average hourly consumption (kWh)", format=".3f"),
