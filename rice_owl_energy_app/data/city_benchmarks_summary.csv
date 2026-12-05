@@ -1,0 +1,9 @@
+segment,client_size,total_clients,pct_clients_prob_gt80,min_npv_usd,mean_npv_usd,max_npv_usd
+Rooftop Solar Candidates,Small,1247,55.57,-495.8,147.86,767.9
+Rooftop Solar Candidates,Medium,942,98.62,-244.97,702.51,1770.54
+Rooftop Solar Candidates,Big,285,99.65,125.76,1610.54,3247.9
+Rooftop Solar Candidates,Very Big,46,100.0,1729.06,3130.5,4299.55
+Prime Battery Candidates,Small,1630,40.86,-435.47,-24.58,390.2
+Prime Battery Candidates,Medium,1502,92.81,-331.59,135.23,1336.06
+Prime Battery Candidates,Big,506,98.02,-55.16,293.29,2477.63
+Prime Battery Candidates,Very Big,21,100.0,333.59,763.96,1598.59

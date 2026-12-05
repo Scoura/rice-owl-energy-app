@@ -1,0 +1,1 @@
+{"RTE": 0.9, "POWER_RATIO": 0.5, "SOC_MIN": 0.15, "SOC_MAX": 0.9, "uses_preview_defaults": ["RTE", "POWER_RATIO", "SOC_MIN", "SOC_MAX"]}
