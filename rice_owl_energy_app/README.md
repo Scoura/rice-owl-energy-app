@@ -85,6 +85,16 @@ The original residential electricity consumption dataset is available through Ka
 Energy Consumption Uruguay 2019–2020
 The deployed application uses exported model parameters, reference generation data, and financial summary tables. Downloading the complete historical dataset is not required to operate the application.
 
+##Requirements
+The application is developed in Python using Streamlit and requires the following libraries:
+Streamlit (≥ 1.36.0): Web application interface and interactive components.
+Pandas (≥ 2.0.0): Data processing and analysis.
+NumPy (≥ 1.24.0): Numerical calculations and K-means prediction.
+Altair (≥ 5.0.0): Interactive consumption charts and heatmaps.
+Plotly (≥ 5.18.0): Interactive energy balance visualizations.
+Pillow (≥ 10.0.0): Image and branding asset processing.
+All external dependencies and their minimum required versions are specified in the requirements.txt file and are automatically installed when the application is deployed through Streamlit Community Cloud.
+
 ##Project Team
 Team PBR — Rice University
 •	Bruno Renteros
