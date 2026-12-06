@@ -6,7 +6,7 @@ hour,rate_usd_per_kwh,feature
 4,0.061,other_hours_cost_share
 5,0.061,other_hours_cost_share
 6,0.061,other_hours_cost_share
-7,0.129,daytime_cost_share
+7,0.129,other_hours_cost_share
 8,0.129,daytime_cost_share
 9,0.129,daytime_cost_share
 10,0.129,daytime_cost_share
@@ -16,7 +16,7 @@ hour,rate_usd_per_kwh,feature
 14,0.129,daytime_cost_share
 15,0.129,daytime_cost_share
 16,0.129,daytime_cost_share
-17,0.129,daytime_cost_share
+17,0.129,other_hours_cost_share
 18,0.301,peak_cost_share
 19,0.301,peak_cost_share
 20,0.301,peak_cost_share
