@@ -1,6 +1,6 @@
-#Rice Owl Energy — Google Colab Notebook
+Rice Owl Energy — Google Colab Notebook
 
-#Team PBR | Rice University
+Team PBR | Rice University
 
 1. Project Overview
 This notebook contains the data analysis, machine learning models, and financial simulations developed for Rice Owl Energy. The objective is to identify residential customers in Montevideo, Uruguay, who could benefit financially from rooftop solar panels or battery energy storage.
