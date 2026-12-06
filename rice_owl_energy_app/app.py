@@ -692,11 +692,19 @@ with tab_assess:
         try:
             df = read_hourly_csv(content)
             r = classify_customer(df)
+            eligible = (
+                r["segment"] != "Off-Peak Baseline Users"
+                and r["size"] in ["Medium", "Big", "Very Big"]
+            )
+            
             recommendation = {
                 "Rooftop Solar Candidates": "Rooftop Solar Panels",
                 "Prime Battery Candidates": "Battery Energy Storage",
                 "Off-Peak Baseline Users": "Energy Use Review"
             }[r["segment"]]
+            
+            if not eligible:
+                recommendation = "No Investment Recommended"
 
             st.markdown('<div class="step-label">02 / Your energy opportunity</div>', unsafe_allow_html=True)
             style, symbol = {"Rooftop Solar Candidates": ("solar", "☀️"),
