@@ -14,10 +14,11 @@ The application is publicly accessible and does not require software installatio
 
 1.	Open the deployed Rice Owl Energy website.
 2.	Navigate to the Free Energy Assessment section.
-3.	Upload a CSV file containing hourly household electricity consumption.
-4.	Review the recommended energy solution, household size category, and financial benchmarks.
-5.	Explore the interactive electricity consumption charts.
-6.	Select a representative day and adjust the proposed technology capacity to visualize its potential operation.
+3.	Upload a CSV file containing hourly household electricity consumption (you can find 3 examples in the folder "customer_130764_off_peak' corresponding a customer with no recomendation, 'customer_54077_battery_big'
+whose recomendation is battery storage and finally 'customer_33860_solar_big' whose recomendation is solar pannels. 
+5.	Review the recommended energy solution, household size category, and financial benchmarks.
+6.	Explore the interactive electricity consumption charts.
+7.	Select a representative day and adjust the proposed technology capacity to visualize its potential operation.
 
 
 ##Input Data Requirements
