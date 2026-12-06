@@ -1,4 +1,4 @@
 feature,scaler_mean,scaler_scale,Off-Peak Baseline Users,Rooftop Solar Candidates,Prime Battery Candidates
-daytime_cost_share,29.637298,7.953051,-0.219452,1.349161,-0.551563
-peak_cost_share,37.163276,7.896408,-0.221677,-0.882205,0.984256
-other_hours_cost_share,33.199427,5.401811,0.647147,-0.696747,-0.62673
+daytime_cost_share,28.14978,8.411848,-0.057739,2.057438,-0.446536
+peak_cost_share,45.373763,8.478242,-0.325753,-1.4835,0.819275
+other_hours_cost_share,26.476457,5.381334,0.603476,-0.87885,-0.592756
