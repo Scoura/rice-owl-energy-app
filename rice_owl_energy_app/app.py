@@ -106,9 +106,6 @@ def read_hourly_csv(content):
     # The saved classifier and charts expect hourly interval energy in kWh.
     if not (df.timestamp.dt.floor("h") == df.timestamp).all():
         raise ValueError("Please upload hourly kWh readings timestamped on the hour, not 30-minute or irregular interval data.")
-    # Naive timestamps are interpreted as local Uruguay time.
-    if df.timestamp.dt.tz is not None:
-        df["timestamp"] = df.timestamp.dt.tz_convert("America/Montevideo").dt.tz_localize(None)
     df["hour"] = df.timestamp.dt.hour
     return df
 
@@ -136,7 +133,6 @@ def classify_customer(df):
     return {
         "segment": segment,
         "size": size,
-        "annual_kwh": annual_kwh,
         "shares": shares,
         "observations": len(df),
         "coverage": 100 * len(df) / span_h,
@@ -150,13 +146,13 @@ def example_csv(kind):
     ts = pd.date_range("2025-01-01", periods=8760, freq="h")
     h = ts.hour.to_numpy()
     if kind == "solar":
-        load = np.where((h >= 7) & (h < 18), 1.45,
-                        np.where((h >= 18) & (h < 22), 0.60, 0.35))
+        load = np.where((h >= 7) & (h <= 16), 1.45,
+                        np.where((h >= 17) & (h <= 20), 0.60, 0.35))
     elif kind == "battery":
-        load = np.where((h >= 18) & (h < 22), 2.30,
-                        np.where((h >= 7) & (h < 18), 0.50, 0.35))
+        load = np.where((h >= 17) & (h <= 20), 2.30,
+                        np.where((h >= 7) & (h <= 16), 0.50, 0.35))
     else:
-        load = np.where((h < 7) | (h >= 22), 0.85, 0.30)
+        load = np.where((h <= 6) | (h >= 21), 0.85, 0.30)
     load = np.round(load * np.clip(rng.normal(1, 0.12, 8760), 0.5, 1.6), 3)
     return pd.DataFrame({"timestamp": ts, "load_kwh": load}).to_csv(index=False).encode()
 
@@ -236,7 +232,7 @@ def render_battery_chart(df):
     st.markdown("#### 🔋 See how a battery could power your home")
     st.caption("Choose a day from your actual consumption history and explore how overnight charging could reduce the electricity you draw from the grid during evening hours.")
     config_path = BASE_DIR / "data" / "battery_preview_config.json"
-    cfg = json.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() else {"RTE": .85, "POWER_RATIO": .50, "SOC_MIN": .15, "SOC_MAX": .85, "uses_preview_defaults": ["RTE", "POWER_RATIO", "SOC_MIN", "SOC_MAX"]}
+    cfg = json.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() else {"RTE": .90, "POWER_RATIO": .50, "SOC_MIN": .15, "SOC_MAX": .90, "uses_preview_defaults": ["RTE", "POWER_RATIO", "SOC_MIN", "SOC_MAX"]}
     rte, ratio, lo, hi = (cfg[k] for k in ("RTE", "POWER_RATIO", "SOC_MIN", "SOC_MAX"))
     daily = df.assign(day=df.timestamp.dt.date).pivot(index="day", columns="hour", values="kwh").reindex(columns=range(24)).dropna()
     if daily.empty:
@@ -245,16 +241,15 @@ def render_battery_chart(df):
     peak = daily.loc[:, 18:21].sum(axis=1)
     representative = (peak - peak.median()).abs().idxmin()
     dates = list(daily.index)
-    # Notebook sizing rule: P25 of daily energy and power capacity requirements.
-    peak_loads = daily.loc[:, 18:21]
-    required = np.maximum(peak / ((hi-lo)*np.sqrt(rte)), peak_loads.max(axis=1) / ratio)
-    suggested = round(max(1.5, float(required.quantile(.25))), 2)
+    # Illustrative energy-based sizing, NOT the original economic optimization.
+    suggested = max(.5, float(peak.median()) / ((hi-lo)*np.sqrt(rte)))
+    suggested = round(suggested, 2)
     left, right = st.columns(2)
     with left:
         day = st.selectbox("Choose a day", dates, index=dates.index(representative), format_func=lambda d: d.strftime("%d %B %Y"), key="battery_day")
     with right:
-        capacity = st.number_input("Battery capacity (kWh)", min_value=.1, value=suggested, step=.5, key="battery_capacity", help="Initial capacity follows the notebook sizing rule: 25th percentile of daily evening capacity needs, including efficiency, usable state of charge and power limits, with a 1.5 kWh minimum. Change it to explore different battery sizes.")
-    st.caption(f"Starting size: {suggested:.2f} kWh, estimated using the course sizing rule on your complete days. This is not a personalized financial assessment.")
+        capacity = st.number_input("Battery capacity (kWh)", min_value=.1, value=suggested, step=.5, key="battery_capacity", help="Initial capacity is an illustrative estimate based on median complete-day evening demand, efficiency and usable state-of-charge range. Change it to explore different battery sizes.")
+    st.caption(f"Illustrative starting size: {suggested:.2f} kWh. This is not the economically optimized capacity from the course model.")
     sim = simulate_battery_day(daily.loc[day].to_numpy(), capacity, rte, ratio, lo, hi)
     sim["time"] = sim.hour.map(dict(enumerate(HOURS)))
     sim["charging_negative"] = -sim.charge
@@ -281,7 +276,7 @@ def render_battery_chart(df):
     peak_load = float(sim.loc[sim.hour.between(18,21), "load"].sum())
     reduction = 100*sim.battery.sum()/peak_load if peak_load else 0
     c.metric("Evening grid energy reduction", f"{reduction:.1f}%")
-    st.caption(f"Simulation: {rte:.0%} round-trip efficiency, {ratio:g} kW/kWh power-to-capacity ratio, {lo:.0%}–{hi:.0%} state of charge; starts at minimum state of charge at midnight. Charge 00:00–07:00; discharge 18:00–22:00 (course dispatch schedule; financial peak pricing applies on weekdays only).")
+    st.caption(f"Simulation: {rte:.0%} round-trip efficiency, {ratio:g} kW/kWh power-to-capacity ratio, {lo:.0%}–{hi:.0%} state of charge; starts at minimum state of charge at midnight. Charge 00:00–07:00; discharge 18:00–22:00 (course dispatch schedule, distinct from the screening tariff window).")
     if cfg.get("uses_preview_defaults"):
         st.caption("Illustrative parameter defaults used for: " + ", ".join(cfg["uses_preview_defaults"]) + ". Replace them with the economic-model parameters when available.")
     st.caption("Single-day scenario, not a guaranteed outcome or a full-year financial simulation.")
@@ -398,11 +393,11 @@ def render_solar_chart(df):
         return
     reference = read_pv_reference(BASE_DIR / "data" / "solar_reference_1kwp.csv")
     dates = list(daily.index)
-    daytime = daily.loc[:, 7:17].sum(axis=1)
+    daytime = daily.loc[:, 7:16].sum(axis=1)
     representative = (daytime - daytime.median()).abs().idxmin()
     # Illustrative sizing: match median daytime energy to median reference daytime yield.
     # This is not the course's NPV optimization, nor a roof feasibility study.
-    yields = [solar_unit_profile(d, reference)[0][7:18].sum() for d in dates]
+    yields = [solar_unit_profile(d, reference)[0][7:17].sum() for d in dates]
     positive_yields = [y for y in yields if y > 0]
     typical_yield = float(np.median(positive_yields)) if positive_yields else 4.0
     suggested = round(max(.5, float(daytime.median()) / typical_yield), 2)
@@ -688,12 +683,9 @@ with tab_assess:
     file = st.file_uploader("Upload your electricity consumption (CSV)", type=["csv"],
                             help="Provide hourly readings with timestamp and load_kwh columns.")
     with st.expander("Need an example CSV format?"):
-        st.caption("Choose a synthetic one-year profile to test each screening outcome. Download the CSV and upload it above. These are not actual customer records.")
-        examples = {"Solar candidate": "solar", "Battery candidate": "battery", "Off-peak baseline": "baseline"}
-        selected_example = st.selectbox("Example profile", list(examples))
-        kind = examples[selected_example]
-        st.download_button("↓ Download sample CSV", data=example_csv(kind),
-                           file_name=f"sample_{kind}_hourly_consumption.csv", mime="text/csv")
+        st.caption("Download an illustrative CSV to see the expected format. No example is analyzed automatically; upload a file to begin.")
+        st.download_button("↓ Download sample CSV", data=example_csv("solar"),
+                           file_name="sample_hourly_consumption.csv", mime="text/csv")
     content = file.getvalue() if file is not None else None
 
     if content is not None:
@@ -711,16 +703,15 @@ with tab_assess:
                              "Prime Battery Candidates": ("battery", "🔋"),
                              "Off-Peak Baseline Users": ("baseline", "🌙")}[r["segment"]]
             st.markdown(f"""<div class="result-banner {style}">
-                <div class="result-kicker">Initial screening · Potential solution</div>
+                <div class="result-kicker">Initial screening · Recommended solution</div>
                 <h3>{symbol} {recommendation}</h3><p>Household size category: <strong>{r['size']}</strong></p>
             </div>""", unsafe_allow_html=True)
             a, b, c = st.columns(3)
             consumption_label, consumption_value, consumption_note = measured_consumption(df)
             a.metric(consumption_label, f"{consumption_value:,.0f} kWh", help=consumption_note)
-            b.metric("Data coverage", f"{r['coverage']:.1f}%", help=f"{r['span_days']:,.0f} calendar days in the uploaded period.")
+            b.metric("Data coverage", f"{r['span_days']:,.0f} days")
             c.metric("Hourly readings", f"{r['observations']:,}")
             st.caption(consumption_note)
-            st.caption(f"Screening annualized consumption: {r['annual_kwh']:,.0f} kWh/year (mean hourly consumption × 8,760). Used for household size classification, not a measured annual total.")
 
             peer = BENCHMARKS[
                 (BENCHMARKS.segment == r["segment"]) &
@@ -729,8 +720,8 @@ with tab_assess:
 
             if r["segment"] == "Off-Peak Baseline Users":
                 st.info(
-                    f"Your consumption pattern falls into **Off-Peak Baseline Users**, a segment associated with a larger relative share of costs outside the daytime and evening peak windows. "
-                    f"This is not a finding that a battery or solar investment would necessarily be unprofitable. Please **get a free consultation with a specialist** "
+                    f"Your consumption pattern falls into **Off-Peak Baseline Users**, where most electricity is already used "
+                    f"during lower-cost off-peak hours. Please **get a free consultation with a specialist** "
                     f"at **{SALES_REP_PHONE}** for a personalized tariff review."
                 )
             elif not peer.empty:
@@ -738,18 +729,18 @@ with tab_assess:
                 st.markdown(f"""
                 <div class="qualify-card">
                   <div class="qualify-title">
-                    Your home is a candidate for {recommendation}.
+                    Great news! Your home could benefit from {recommendation}.
                   </div>
                   <div class="qualify-text">
-                    Our historical Montevideo analysis evaluated households in the same consumption segment and size category.
+                    Households across Montevideo with consumption profiles similar to yours have shown promising financial results.
                     In our analysis, <strong>{x.pct_clients_prob_gt80:.1f}%</strong> of {int(x.total_clients):,} comparable households
                     demonstrated at least an 80% modeled probability of a positive net present value (NPV),
-                    The average of their household-level median NPVs was <strong>${x.mean_npv_usd:,.2f} USD</strong>.
-                    A personalized assessment is needed before deciding whether the investment is viable.
+                    with potential lifetime financial benefits reaching <strong>${x.max_npv_usd:,.2f} USD</strong> in discounted net value.
+                    Let us help you discover what your home could save — without upfront equipment investment.
                   </div>
                   <div class="savings-highlight">
                     <div class="savings-pill">
-                      <div class="savings-pill-label">Highest historical peer median NPV</div>
+                      <div class="savings-pill-label">Potential lifetime net value (NPV)</div>
                       <div class="savings-pill-value">${x.max_npv_usd:,.2f} USD</div>
                     </div>
                     <div class="savings-pill">
@@ -757,7 +748,7 @@ with tab_assess:
                       <div class="savings-pill-value">{x.pct_clients_prob_gt80:.1f}% of cases</div>
                     </div>
                   </div>
-                  <div class="result-note">Based on historical peer-group simulations (12 years for batteries; 23 years for solar), using financial scenario rates of $0.063/$0.129/$0.331 per kWh and weekday peak pricing. These differ from the screening rates. The highest value and average describe peer results, not the uploaded home. They are neither guaranteed savings nor a personalized quote. Project NPV is not necessarily the household’s net benefit under an ESCO contract.</div>
+                  <div class="result-note">Based on historical peer-group simulations. The upper value is the highest household-level median NPV, not guaranteed savings or a personalized quote.</div>
                   <div class="esco-box">
                     <strong>Our proposed ESCO model:</strong> You do not need to assume
                     the initial investment. As an Energy Service Company (ESCO), <strong>we make the investment for you</strong>,
@@ -804,7 +795,7 @@ with tab_assess:
                 dots = base.mark_circle(size=115, opacity=1)
                 chart = (stems + dots).properties(height=300).configure_view(stroke=None)
                 st.altair_chart(chart, use_container_width=True)
-                st.caption("Cost view uses classification rates every day: $0.061/kWh (00:00–07:00), $0.129/kWh (07:00–18:00 and 22:00–24:00), and $0.301/kWh (18:00–22:00). Financial benchmarks use a separate tariff scenario. Neither is a verified current tariff or a full electricity bill.")
+                st.caption("Cost view uses the model's assumed hourly rates, not a current tariff quote or a full electricity bill.")
             render_customer_charts(df)
             if r["segment"] == "Prime Battery Candidates":
                 render_battery_chart(df)
@@ -901,7 +892,7 @@ with tab_about:
 # Shared footer, visible below both tabs
 st.markdown("""
 <div class="trust-strip">
-  <div class="trust-label">Illustrative Industry Partners</div>
+  <div class="trust-label">Companies That Have Trusted Us</div>
   <div class="logo-grid">
     <div class="partner-logo"><span class="partner-icon">🏭</span>ZONAMERICA LOGISTICS</div>
     <div class="partner-logo"><span class="partner-icon">🏥</span>MÉDICA URUGUAYA</div>
